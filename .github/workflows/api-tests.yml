@@ -1,0 +1,93 @@
+name: Procurement API Autotest
+
+on:
+  push:
+    branches: [main, test-enhancement]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  api-regression:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: procurement
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: Checkout autotest repository
+        uses: actions/checkout@v4
+
+      - name: Checkout SUT (purchase-approval-system)
+        uses: actions/checkout@v4
+        with:
+          repository: liping-qu/purchase-approval-system
+          path: sut
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Build and start SUT backend
+        env:
+          JWT_SECRET: ci-test-jwt-secret-key-at-least-32-bytes-long
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: 3306
+          MYSQL_DATABASE: procurement
+          MYSQL_USER: root
+          MYSQL_PASSWORD: root
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: 6379
+        run: |
+          mvn -B -f sut/backend/pom.xml -DskipTests package
+          nohup java -jar sut/backend/target/procurement-approval-system-1.0.0.jar > sut.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:8080/actuator/health | grep -q UP; then
+              echo "SUT is healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "SUT failed to start:"
+          cat sut.log
+          exit 1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run pytest API regression
+        env:
+          API_BASE_URL: http://127.0.0.1:8080
+        run: pytest
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results
+          path: reports/allure-results
+          retention-days: 14

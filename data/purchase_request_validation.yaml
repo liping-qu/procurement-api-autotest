@@ -1,0 +1,70 @@
+# 创建采购申请 —— 参数校验用例（边界值 + 等价类）
+# 校验规则来自被测系统 PurchaseRequestDtos：
+#   reason   必填，<= 500 字
+#   items    1 ~ 50 行
+#   quantity 1 ~ 9999
+#   unitPrice 0 ~ 99999999.99，最多 2 位小数
+#
+# 字段说明：
+#   override  对默认合法请求体做的修改（items 下的字段作用于第一行明细）
+#   field     期望在 data 中报错的字段名（Spring 校验返回的 key）
+
+invalid:
+  - title: 事由为空
+    override: {reason: ""}
+    field: reason
+  - title: 事由全是空格
+    override: {reason: "   "}
+    field: reason
+  - title: 事由 501 字（上边界 +1）
+    override: {reason: "@repeat:字:501"}
+    field: reason
+  - title: 明细为空数组
+    override: {items: []}
+    field: items
+  - title: 明细 51 行（上边界 +1）
+    override: {items: "@rows:51"}
+    field: items
+  - title: 数量为 0（下边界 -1）
+    override: {item: {quantity: 0}}
+    field: items[0].quantity
+  - title: 数量为负数
+    override: {item: {quantity: -1}}
+    field: items[0].quantity
+  - title: 数量 10000（上边界 +1）
+    override: {item: {quantity: 10000}}
+    field: items[0].quantity
+  - title: 数量缺失
+    override: {item: {quantity: null}}
+    field: items[0].quantity
+  - title: 单价为负数
+    override: {item: {unitPrice: -0.01}}
+    field: items[0].unitPrice
+  - title: 单价 3 位小数
+    override: {item: {unitPrice: 1.001}}
+    field: items[0].unitPrice
+  - title: 单价超过上限
+    override: {item: {unitPrice: 100000000.00}}
+    field: items[0].unitPrice
+  - title: 商品 id 缺失
+    override: {item: {productId: null}}
+    field: items[0].productId
+  - title: 商品 id 为 0
+    override: {item: {productId: 0}}
+    field: items[0].productId
+
+valid_boundary:
+  - title: 事由 1 字（下边界）
+    override: {reason: "买"}
+  - title: 事由 500 字（上边界）
+    override: {reason: "@repeat:字:500"}
+  - title: 数量 1（下边界）
+    override: {item: {quantity: 1}}
+  - title: 数量 9999（上边界）
+    override: {item: {quantity: 9999}}
+  - title: 单价 0（下边界）
+    override: {item: {unitPrice: 0}}
+  - title: 单价 2 位小数
+    override: {item: {unitPrice: 0.01}}
+  - title: 明细 50 行（上边界）
+    override: {items: "@rows:50"}

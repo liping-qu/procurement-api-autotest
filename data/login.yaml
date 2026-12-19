@@ -1,0 +1,26 @@
+# 登录接口测试数据（等价类划分）
+# expect_success=false 的用例都应返回同一句"用户名或密码错误"，避免用户名被枚举
+- title: 正确的账号和密码
+  username: employee
+  password: admin123
+  expect_success: true
+- title: 密码错误
+  username: employee
+  password: wrong-password
+  expect_success: false
+- title: 用户名不存在
+  username: no_such_user_999
+  password: admin123
+  expect_success: false
+- title: 密码大小写不同
+  username: employee
+  password: ADMIN123
+  expect_success: false
+- title: 用户名前后带空格
+  username: " employee "
+  password: admin123
+  expect_success: false
+- title: SQL 注入尝试
+  username: "employee' OR '1'='1"
+  password: "x' OR '1'='1"
+  expect_success: false

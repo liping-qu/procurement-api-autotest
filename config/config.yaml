@@ -1,0 +1,22 @@
+# 被测环境配置。base_url 可用环境变量 API_BASE_URL 覆盖（CI 中使用）。
+base_url: http://localhost:8080
+timeout: 10
+
+# 演示账号由被测系统 Flyway 脚本 V4__seed_reference_data.sql 写入
+default_password: admin123
+accounts:
+  admin: admin          # 系统管理员，部门：采购部
+  employee: employee    # 普通员工，部门：技术部
+  manager: manager      # 部门负责人，部门：技术部
+  purchaser: purchaser  # 采购人员，部门：采购部
+  warehouse: warehouse  # 仓库管理员，部门：采购部
+
+# 种子数据中的商品 / 供应商 / 部门 / 角色 id
+seed:
+  product_id: 1
+  product_price: 5999.00
+  supplier_id: 1
+  other_department_id: 3   # 市场部，用于构造跨部门越权场景
+  role_ids:
+    employee: 2
+    manager: 3
