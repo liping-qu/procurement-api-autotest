@@ -49,18 +49,18 @@ jobs:
       - name: Build and start SUT backend
         env:
           JWT_SECRET: ci-test-jwt-secret-key-at-least-32-bytes-long
-          MYSQL_HOST: 127.0.0.1
-          MYSQL_PORT: 3306
-          MYSQL_DATABASE: procurement
-          MYSQL_USER: root
-          MYSQL_PASSWORD: root
+          SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/procurement?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true
+          SPRING_DATASOURCE_USERNAME: root
+          SPRING_DATASOURCE_PASSWORD: root
           REDIS_HOST: 127.0.0.1
           REDIS_PORT: 6379
         run: |
           mvn -B -f sut/backend/pom.xml -DskipTests package
           nohup java -jar sut/backend/target/procurement-approval-system-1.0.0.jar > sut.log 2>&1 &
           for i in $(seq 1 40); do
-            if curl -sf http://127.0.0.1:8080/actuator/health | grep -q UP; then
+            if curl -sf -X POST http://127.0.0.1:8080/api/auth/login \
+                -H "Content-Type: application/json" \
+                -d '{"username":"admin","password":"admin123"}' | grep -q '"success":true'; then
               echo "SUT is healthy"
               exit 0
             fi
